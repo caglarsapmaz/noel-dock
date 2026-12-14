@@ -1,0 +1,15 @@
+.DS_Store
+build/
+# yerel dosyalar (derlenmiş araçlar, kişisel liste, uygulama logolarından üretilen görseller)
+noel-baba/NoelBaba.app/
+noel-baba/uygulama_ikonu
+noel-baba/ikon_1024.png
+ikonlar/ikon_uygula
+ikonlar/noel_ikon
+ikonlar/png/
+ikonlar/liste.txt
+ikonlar/uygula.sh
+ikonlar/geri_al.sh
+ikonlar/yonetici.sh
+ikonlar/onizle.py
+ikonlar/onizleme_*.png
