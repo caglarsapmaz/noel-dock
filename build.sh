@@ -24,7 +24,6 @@ done
 iconutil -c icns $I -o $A/Contents/Resources/AppIcon.icns
 codesign -s - --force $A
 ditto -c -k --keepParent $A build/NoelBaba.zip
-ditto $A build/NoelBaba.app
 echo "✓ build/NoelBaba.zip"
 
 if [[ "$1" == "install" ]]; then
