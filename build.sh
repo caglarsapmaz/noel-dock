@@ -1,6 +1,6 @@
 #!/bin/zsh
 # Noel Baba'yı derler / Builds Santa.
-#   ./build.sh           build/NoelBaba.app + build/NoelBaba.zip
+#   ./build.sh           build/NoelBaba.zip
 #   ./build.sh install   ayrıca ~/Applications'a kurar ve başlatır / also installs and launches
 set -e
 cd "${0:A:h}"
