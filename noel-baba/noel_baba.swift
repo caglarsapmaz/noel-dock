@@ -51,14 +51,20 @@ func part(_ bounds: CGRect, anchor: CGPoint, scale: CGFloat, _ draw: (CGContext)
     return l
 }
 
-// MARK: - Noel Baba parçaları (sağa bakıyor, ayaklar (0,0))
+// MARK: - Noel Baba parçaları (sağa bakıyor, kızağın altı (0,0))
 struct Santa {
     let root = CALayer()
+    let body = CALayer()      // Noel Baba; kızaktan ayrı hareket eder (düşünce dışarı fırlar)
+    var sled: CALayer!
     var legBack: CALayer!, legFront: CALayer!, armBack: CALayer!, armFront: CALayer!, head: CALayer!, torso: CALayer!
 
     init(scale: CGFloat) {
         root.bounds = CGRect(x: -45, y: -5, width: 90, height: 95)
         root.anchorPoint = CGPoint(x: 45.0 / 90, y: 5.0 / 95)
+        // gövde kalçadan (0,22) döner
+        body.bounds = root.bounds
+        body.anchorPoint = CGPoint(x: 45.0 / 90, y: 27.0 / 95)
+        body.position = CGPoint(x: 0, y: 22)
 
         func leg(_ hipX: CGFloat, dark: Bool) -> CALayer {
             part(CGRect(x: hipX - 10, y: -2, width: 24, height: 27), anchor: CGPoint(x: hipX, y: 22), scale: scale) { ctx in
@@ -143,7 +149,44 @@ struct Santa {
                      [0xFFFFFF, 0xD3DEEB], CGPoint(x: 0, y: 77), CGPoint(x: 0, y: 69))
         }
 
-        for l in [legBack!, armBack!, torso!, legFront!, head!, armFront!] { root.addSublayer(l) }
+        // kızak: yan panel Noel Baba'nın bacaklarını örter
+        sled = part(CGRect(x: -42, y: -2, width: 88, height: 46), anchor: .zero, scale: scale) { ctx in
+            // altın kızak demiri ve ayakları
+            ctx.setLineCap(.round); ctx.setLineJoin(.round)
+            let demir = CGMutablePath()
+            demir.move(to: CGPoint(x: -35, y: 1.6))
+            demir.addLine(to: CGPoint(x: 29, y: 1.6))
+            demir.addCurve(to: CGPoint(x: 37, y: 15), control1: CGPoint(x: 41, y: 1.6), control2: CGPoint(x: 44, y: 14))
+            for ax in [CGFloat(-20), 18] {
+                demir.move(to: CGPoint(x: ax - 3, y: 2)); demir.addLine(to: CGPoint(x: ax, y: 9))
+                demir.addLine(to: CGPoint(x: ax + 3, y: 2))
+            }
+            ctx.addPath(demir); ctx.setStrokeColor(C(0x9A6A12)); ctx.setLineWidth(3.2); ctx.strokePath()
+            ctx.addPath(demir); ctx.setStrokeColor(C(0xF4C542)); ctx.setLineWidth(1.8); ctx.strokePath()
+            // gövde: yüksek sırtlık, alçak yan, kıvrık burun
+            let g = CGMutablePath()
+            g.move(to: CGPoint(x: -26, y: 8))
+            g.addCurve(to: CGPoint(x: -38, y: 38), control1: CGPoint(x: -33, y: 10), control2: CGPoint(x: -33, y: 28))
+            g.addCurve(to: CGPoint(x: -29, y: 37), control1: CGPoint(x: -39, y: 42), control2: CGPoint(x: -31, y: 42))
+            g.addCurve(to: CGPoint(x: 13, y: 24), control1: CGPoint(x: -25, y: 24), control2: CGPoint(x: -8, y: 23))
+            g.addCurve(to: CGPoint(x: 33, y: 33), control1: CGPoint(x: 23, y: 24.5), control2: CGPoint(x: 25, y: 32))
+            g.addCurve(to: CGPoint(x: 37, y: 27), control1: CGPoint(x: 38, y: 34), control2: CGPoint(x: 40, y: 29))
+            g.addCurve(to: CGPoint(x: 22, y: 8), control1: CGPoint(x: 31, y: 25), control2: CGPoint(x: 34, y: 9))
+            g.closeSubpath()
+            fillGrad(ctx, g, [0x2FA866, 0x14703F, 0x0A4526], CGPoint(x: 0, y: 38), CGPoint(x: 0, y: 8))
+            ctx.addPath(g); ctx.setStrokeColor(C(0xF4C542)); ctx.setLineWidth(1.8); ctx.strokePath()
+            // süs: altın kıvrım + kar tanesi noktaları
+            ctx.setStrokeColor(C(0xF4C542, 0.9)); ctx.setLineWidth(1.1)
+            ctx.move(to: CGPoint(x: -26, y: 14))
+            ctx.addCurve(to: CGPoint(x: 26, y: 14), control1: CGPoint(x: -12, y: 10.5), control2: CGPoint(x: 12, y: 10.5))
+            ctx.strokePath()
+            for sx in stride(from: CGFloat(-20), through: 20, by: 10) { fill(ctx, circ(sx, 17.5, 1.3), 0xFFFFFF, 0.9) }
+            // sırtlık ve burunda kar
+            fillGrad(ctx, fluff([(-37, 39.5, 2.6), (-33.5, 40.6, 3), (-30, 39.2, 2.4)]), [0xFFFFFF, 0xD3DEEB],
+                     CGPoint(x: 0, y: 43), CGPoint(x: 0, y: 37))
+        }
+        for l in [legBack!, armBack!, torso!, legFront!, head!, armFront!] { body.addSublayer(l) }
+        root.addSublayer(body); root.addSublayer(sled)
     }
 }
 
@@ -293,6 +336,27 @@ func makeSnowman(scale: CGFloat) -> (CALayer, CALayer) {
     return (body, head)
 }
 
+/// Yuvarlanan kar topu, yarıçap 9.
+func makeBall(scale: CGFloat) -> CALayer {
+    let r: CGFloat = 9
+    return part(CGRect(x: -r - 1, y: -r - 1, width: r * 2 + 2, height: r * 2 + 2), anchor: .zero, scale: scale) { ctx in
+        fillGrad(ctx, circ(0, 0, r), [0xFFFFFF, 0xE3ECF8, 0xBCCDE6], CGPoint(x: -4, y: r), CGPoint(x: 4, y: -r))
+        ctx.setStrokeColor(C(0xA9BDD9, 0.7)); ctx.setLineWidth(0.8)
+        ctx.addArc(center: CGPoint(x: -2, y: 1), radius: 5, startAngle: 0.3, endAngle: 2.2, clockwise: false)
+        ctx.strokePath()
+        ctx.addArc(center: CGPoint(x: 2, y: -2), radius: 4, startAngle: 3.4, endAngle: 5.2, clockwise: false)
+        ctx.strokePath()
+    }
+}
+
+func makeFort(scale: CGFloat) -> CALayer {
+    part(CGRect(x: -16, y: -2, width: 32, height: 16), anchor: .zero, scale: scale) { ctx in
+        let p = fluff([(-10, 3, 6), (-3, 5, 7), (4, 4.5, 6.5), (10, 3, 5.5)])
+        fillGrad(ctx, p, [0xFFFFFF, 0xDCE7F6, 0xB8CBE6], CGPoint(x: 0, y: 12), CGPoint(x: 0, y: -2))
+        for (x, y) in [(-6, 7.5), (1, 9), (7, 7)] as [(CGFloat, CGFloat)] { fill(ctx, circ(x, y, 1.8), 0xFFFFFF) }
+    }
+}
+
 // MARK: - Kar topu
 struct Snowball {
     let layer: CALayer
@@ -327,27 +391,13 @@ final class Village {
         patter = Kid(kidStyles[0], scale: scale)
         roller = Kid(kidStyles[1], scale: scale)
         fighters = [Kid(kidStyles[2], scale: scale), Kid(kidStyles[3], scale: scale)]
-        // yuvarlanan kar topu
-        let r: CGFloat = 9
-        let bimg = part(CGRect(x: -r - 1, y: -r - 1, width: r * 2 + 2, height: r * 2 + 2), anchor: .zero, scale: scale) { ctx in
-            fillGrad(ctx, circ(0, 0, r), [0xFFFFFF, 0xE3ECF8, 0xBCCDE6], CGPoint(x: -4, y: r), CGPoint(x: 4, y: -r))
-            ctx.setStrokeColor(C(0xA9BDD9, 0.7)); ctx.setLineWidth(0.8)
-            ctx.addArc(center: CGPoint(x: -2, y: 1), radius: 5, startAngle: 0.3, endAngle: 2.2, clockwise: false)
-            ctx.strokePath()
-            ctx.addArc(center: CGPoint(x: 2, y: -2), radius: 4, startAngle: 3.4, endAngle: 5.2, clockwise: false)
-            ctx.strokePath()
-        }
-        ball = bimg
+        ball = makeBall(scale: scale)
         // kale (kar siperleri) — çocukların önünde
         for k in [patter!, roller!, fighters[0], fighters[1]] { root.addSublayer(k.root) }
         root.addSublayer(ball)
         for side in [CGFloat(-1), 1] {
             let fx0 = fightX + side * 46
-            let fort = part(CGRect(x: -16, y: -2, width: 32, height: 16), anchor: .zero, scale: scale) { ctx in
-                let p = fluff([(-10, 3, 6), (-3, 5, 7), (4, 4.5, 6.5), (10, 3, 5.5)])
-                fillGrad(ctx, p, [0xFFFFFF, 0xDCE7F6, 0xB8CBE6], CGPoint(x: 0, y: 12), CGPoint(x: 0, y: -2))
-                for (x, y) in [(-6, 7.5), (1, 9), (7, 7)] as [(CGFloat, CGFloat)] { fill(ctx, circ(x, y, 1.8), 0xFFFFFF) }
-            }
+            let fort = makeFort(scale: scale)
             fort.position = CGPoint(x: fx0, y: groundY(fx0) - 1)
             root.addSublayer(fort)
         }
@@ -485,6 +535,13 @@ final class Village {
 }
 
 // MARK: - Sahne
+/// Ekran yenilenmesiyle eşzamanlı kare çağrısı (CADisplayLink bir NSObject hedef ister).
+final class FrameTarget: NSObject {
+    let f: (CFTimeInterval) -> Void
+    init(_ f: @escaping (CFTimeInterval) -> Void) { self.f = f }
+    @available(macOS 14, *) @objc func step(_ l: CADisplayLink) { f(l.targetTimestamp) }
+}
+
 enum Phase { case push, glide, brake, turn, wobble, fall, lie, getUp }
 
 final class Scene {
@@ -496,11 +553,18 @@ final class Scene {
     let shadow = CALayer()
     var x: CGFloat = 200, v: CGFloat = 0, dir: CGFloat = 1
     var phase: Phase = .push, t: CGFloat = 0, clock: CGFloat = 0
-    var tilt: CGFloat = 0, flip: CGFloat = 1, fallTilt: CGFloat = 0
+    var tilt: CGFloat = 0, flip: CGFloat = 1, out: CGFloat = 0   // out: 0 kızakta, 1 karda oturuyor
+    var throwX: CGFloat = -58   // düşünce kızağa göre nereye: -58 arkaya, 72 öne
+    // Noel Baba'nın peşinden yuvarlanıp büyüyen kar topu (yarıçap 0: yok)
+    var chaser = CALayer()
+    var chR: CGFloat = 0, chX: CGFloat = 0, chV: CGFloat = 0, chDir: CGFloat = 1, chAngle: CGFloat = 0
+    var chNext = CGFloat.random(in: 60...150)   // sonraki kar topunun saati (sn)
     var width: CGFloat = 1000
     let height: CGFloat = 120
     var last = CACurrentMediaTime()
-    var timer: Timer?
+    var stopLoop: (() -> Void)?
+    let fsQueue = DispatchQueue(label: "tamekran", qos: .utility)
+    var fsBusy = false
     let village = Village()
     var userHidden = false
     var asleep = false
@@ -565,11 +629,18 @@ final class Scene {
     }
 
     func startLoop() {
-        timer?.invalidate()
+        stopLoop?()
         last = CACurrentMediaTime()
-        timer = Timer(timeInterval: 1.0 / fps, repeats: true) { [weak self] _ in self?.tick() }
-        timer!.tolerance = 0.002
-        RunLoop.main.add(timer!, forMode: .common)
+        if #available(macOS 14, *) {
+            let link = window.contentView!.displayLink(target: FrameTarget { [weak self] in self?.tick($0) }, selector: #selector(FrameTarget.step))
+            link.preferredFrameRateRange = CAFrameRateRange(minimum: Float(fps), maximum: Float(fps), preferred: Float(fps))
+            link.add(to: .main, forMode: .common)
+            stopLoop = { link.invalidate() }
+        } else {
+            let timer = Timer(timeInterval: 1.0 / fps, repeats: true) { [weak self] _ in self?.tick(CACurrentMediaTime()) }
+            RunLoop.main.add(timer, forMode: .common)
+            stopLoop = { timer.invalidate() }
+        }
     }
 
     /// Gizliyken her şeyi dondur: zamanlayıcı yok, Core Animation durur → ~0 işlemci.
@@ -578,7 +649,7 @@ final class Scene {
         paused = p
         let L = rootLayer
         if p {
-            timer?.invalidate(); timer = nil
+            stopLoop?(); stopLoop = nil
             let t = L.convertTime(CACurrentMediaTime(), from: nil)
             L.speed = 0; L.timeOffset = t
         } else {
@@ -591,12 +662,27 @@ final class Scene {
 
     /// Dock ekranını kaplayan başka bir pencere (tam ekran video, oyun, tam ekran uygulama) varsa gizlen.
     func checkFullscreen() {
-        if userHidden || asleep { return }
+        if userHidden || asleep || fsBusy { return }
+        fsBusy = true
         let scr = dockScreen()
         let primaryH = NSScreen.screens[0].frame.height
         // CG koordinatı: sol-üst köken
         let target = CGRect(x: scr.frame.minX, y: primaryH - scr.frame.maxY, width: scr.frame.width, height: scr.frame.height)
-        var covered = false
+        // pencere listesi birkaç ms sürebilir; animasyonu durdurmasın diye arka planda alınır
+        fsQueue.async { [weak self] in
+            let covered = Scene.isCovered(target)
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.fsBusy = false
+                if self.userHidden || self.asleep { return }
+                if covered != self.fsHidden { self.fsHidden = covered; self.applyVisibility() }
+                // Dock gerçekten görünürken konumu değiştiyse yeniden yerleş
+                if !covered && scr.visibleFrame.minY > scr.frame.minY + 1 && scr.visibleFrame != self.dockFrame { self.layout() }
+            }
+        }
+    }
+
+    static func isCovered(_ target: CGRect) -> Bool {
         let me = ProcessInfo.processInfo.processIdentifier
         if let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] {
             for w in list {
@@ -606,12 +692,10 @@ final class Scene {
                       let b = CGRect(dictionaryRepresentation: bd as CFDictionary) else { continue }
                 if (w[kCGWindowAlpha as String] as? CGFloat ?? 1) < 0.5 { continue }
                 if b.minX <= target.minX + 1 && b.minY <= target.minY + 1 &&
-                   b.maxX >= target.maxX - 1 && b.maxY >= target.maxY - 1 { covered = true; break }
+                   b.maxX >= target.maxX - 1 && b.maxY >= target.maxY - 1 { return true }
             }
         }
-        if covered != fsHidden { fsHidden = covered; applyVisibility() }
-        // Dock gerçekten görünürken konumu değiştiyse yeniden yerleş
-        if !covered && scr.visibleFrame.minY > scr.frame.minY + 1 && scr.visibleFrame != dockFrame { layout() }
+        return false
     }
 
     func applyVisibility() {
@@ -671,21 +755,15 @@ final class Scene {
         while gx <= width { path.addLine(to: CGPoint(x: gx, y: groundY(gx))); gx += 4 }
         path.addLine(to: CGPoint(x: width, y: 0))
         path.closeSubpath()
-        let mask = CAShapeLayer(); mask.path = path
-        let snow = CAGradientLayer()
-        snow.frame = rootLayer.bounds
-        snow.colors = [C(0xFFFFFF), C(0xEAF2FF), C(0xC6D8F2)]
-        snow.locations = [0.85, 0.92, 1.0]
-        snow.startPoint = CGPoint(x: 0.5, y: 1); snow.endPoint = CGPoint(x: 0.5, y: 0)
-        snow.mask = mask
-        let edge = CAShapeLayer()
-        edge.path = path
-        edge.fillColor = nil
-        edge.strokeColor = C(0x9FB8DA, 0.0)
-        edge.shadowColor = C(0x1B2A44); edge.shadowOpacity = 0.35; edge.shadowRadius = 3; edge.shadowOffset = CGSize(width: 0, height: 1)
-        edge.shadowPath = path
-        rootLayer.addSublayer(edge)
-        rootLayer.addSublayer(snow)
+        // gölgesiyle birlikte bir kez resme çizilir: her karede yeniden hesaplanmaz
+        let ground = part(CGRect(x: 0, y: 0, width: width, height: 36), anchor: .zero, scale: scale) { ctx in
+            ctx.saveGState()
+            ctx.setShadow(offset: CGSize(width: 0, height: scale), blur: 6 * scale, color: C(0x1B2A44, 0.35))
+            fill(ctx, path, 0xFFFFFF)
+            ctx.restoreGState()
+            fillGrad(ctx, path, [0xFFFFFF, 0xEAF2FF, 0xC6D8F2], CGPoint(x: 0, y: 18), .zero)
+        }
+        rootLayer.addSublayer(ground)
         // parıltılar
         for i in 0..<Int(width / 28) {
             let sx = CGFloat(i) * 28 + CGFloat((i * 53) % 19)
@@ -696,16 +774,20 @@ final class Scene {
             let a = CABasicAnimation(keyPath: "opacity")
             a.fromValue = 0; a.toValue = 0.9; a.duration = 0.9 + Double((i * 11) % 7) / 5
             a.autoreverses = true; a.repeatCount = .infinity; a.beginTime = CACurrentMediaTime() + Double(i % 9) / 3
+            a.preferredFrameRateRange = CAFrameRateRange(minimum: 8, maximum: 20, preferred: 15)
             sp.add(a, forKey: "parilti")
             rootLayer.addSublayer(sp)
         }
 
         // gölge + Noel Baba + kar serpintisi
         shadow.contents = dotImage(20, true)
-        shadow.bounds = CGRect(x: 0, y: 0, width: 46, height: 8)
+        shadow.bounds = CGRect(x: 0, y: 0, width: 78, height: 8)
         shadow.opacity = 0.18
         rootLayer.addSublayer(shadow)
         village.build(in: rootLayer, width: width, scale: scale)
+        chaser = makeBall(scale: scale * 2) // iki katına kadar büyür
+        chaser.isHidden = true; chR = 0
+        rootLayer.addSublayer(chaser)
         rootLayer.addSublayer(santa.root)
 
         let puff = CAEmitterCell()
@@ -738,40 +820,40 @@ final class Scene {
         CATransaction.commit()
     }
 
-    func tick() {
-        let now = CACurrentMediaTime()
-        let dt = CGFloat(min(now - last, 1.0 / 20))
+    func tick(_ now: CFTimeInterval) {
+        let dt = CGFloat(max(0, min(now - last, 1.0 / 20)))
         last = now
         t += dt; clock += dt
         let margin: CGFloat = 70
         var accel: CGFloat = 0
         var sprayRate: Float = 0
-        var armF: CGFloat = 0.5, armB: CGFloat = -0.5, legF: CGFloat = 0, legB: CGFloat = 0, bob: CGFloat = 0
+        var armF: CGFloat = 0.5, armB: CGFloat = -0.5, bob: CGFloat = 0, hop: CGFloat = 0, kick: CGFloat = 0
         var targetTilt: CGFloat = 0
 
         let nearEdge = (dir > 0 && x > width - margin - v * v / 500) || (dir < 0 && x < margin + v * v / 500)
 
         switch phase {
-        case .push:
+        case .push: // öne arkaya sallanıp kızağı hızlandırır
             accel = dir * 420
             let s = sin(t * 11)
-            legF = 0.45 * s; legB = -0.45 * s
-            armF = 0.3 - 0.6 * s; armB = -0.3 + 0.6 * s
-            bob = abs(s) * 1.6
-            targetTilt = -0.18
+            armF = 1.3 - 0.5 * s; armB = 1.0 - 0.5 * s
+            bob = abs(s) * 1.2
+            targetTilt = -0.12 - 0.16 * s
             if t > 0.9 || abs(v) > 300 { phase = .glide; t = 0 }
             if nearEdge { phase = .brake; t = 0 }
         case .glide:
             accel = -v * 0.25
-            legF = 0.35; legB = -0.35
-            armF = 1.2 + 0.1 * sin(clock * 3); armB = -1.2 + 0.1 * sin(clock * 3 + 1)
-            targetTilt = -0.08
+            armF = 2.3 + 0.35 * sin(clock * 5); armB = 1.1 + 0.1 * sin(clock * 3 + 1)
+            targetTilt = 0.08
             if nearEdge { phase = .brake; t = 0 }
             else if abs(v) < 90 { phase = .push; t = 0 }
             else if t > 0.6 && CGFloat.random(in: 0...1) < dt * 0.22 { phase = .wobble; t = 0 }
+            else if chR == 0 && clock > chNext && abs(v) > 120 && (dir > 0 ? width - x : x) > width * 0.6 {
+                chR = 2; chDir = dir; chX = x - dir * 130; chV = abs(v) * 0.7
+                chNext = clock + CGFloat.random(in: 150...300)
+            }
         case .brake:
             accel = -v * 2.6
-            legF = 0.6; legB = 0.25
             armF = 1.6; armB = 0.9
             targetTilt = 0.28
             sprayRate = Float(min(abs(v), 250) / 250 * 160)
@@ -780,38 +862,34 @@ final class Scene {
             let k = min(t / 0.35, 1)
             flip = dir * cos(k * .pi)
             bob = sin(k * .pi) * 6
-            legF = 0.2; legB = -0.2
-            armF = 2.4; armB = -2.4
+            armF = 2.4; armB = 2.0
             if k >= 1 { dir = -dir; flip = dir; phase = .push; t = 0 }
         case .wobble:
             accel = -v * 0.35
             let decay = max(0, 1 - t / 1.6)
             targetTilt = sin(t * 15) * 0.38 * decay
-            armF = 1.5 + sin(t * 22) * 1.3; armB = -1.5 + cos(t * 19) * 1.3
-            legF = 0.3 + sin(t * 17) * 0.4; legB = -0.3 + cos(t * 15) * 0.4
+            armF = 1.8 + sin(t * 22) * 1.1; armB = 1.6 + cos(t * 19) * 1.1
             sprayRate = 30
             if nearEdge { phase = .brake; t = 0 }
-            else if t > 1.6 { phase = CGFloat.random(in: 0...1) < 0.35 ? .fall : .push; t = 0 }
-        case .fall:
-            accel = -v * 0.9
-            let k = min(t / 0.28, 1)
-            fallTilt = k * 1.25
-            armF = 2.6; armB = 0.6; legF = -0.9; legB = -1.3
-            sprayRate = 90
+            else if t > 1.6 { phase = chR == 0 && CGFloat.random(in: 0...1) < 0.35 ? .fall : .push; throwX = -58; t = 0 }
+        case .fall: // kızaktan karın üstüne düşer; kar topu çarptıysa öne fırlar
+            accel = -v * 2.5
+            let k = min(t / 0.45, 1)
+            out = k; hop = sin(k * .pi) * (throwX > 0 ? 34 : 16)
+            targetTilt = throwX > 0 ? -0.5 : 0.3
+            armF = 2.6; armB = 2.2; kick = sin(t * 20) * 0.3
+            sprayRate = 60
             if k >= 1 { phase = .lie; t = 0; burst(3) }
         case .lie:
-            accel = -v * 2.5
-            fallTilt = 1.25 + sin(t * 9) * 0.03
-            armF = 2.4 + sin(t * 6) * 0.3; armB = 0.8; legF = -0.9 + sin(t * 8) * 0.2; legB = -1.3
-            sprayRate = Float(min(abs(v), 200) / 200 * 80)
+            accel = -v * 6
+            targetTilt = 0.18 + sin(t * 9) * 0.05
+            armF = 0.9 + sin(t * 6) * 0.3; armB = 0.6; kick = sin(t * 8) * 0.15
             if t > 1.3 && abs(v) < 5 { phase = .getUp; t = 0 }
-        case .getUp:
+        case .getUp: // zıplayıp kızağa geri biner
             let k = min(t / 0.5, 1)
-            fallTilt = 1.25 * (1 - k * k)
-            armF = 2.4 * (1 - k) + 0.5 * k; armB = 0.8 * (1 - k) - 0.5 * k
-            legF = -0.9 * (1 - k); legB = -1.3 * (1 - k)
-            bob = sin(k * .pi) * 3
-            if k >= 1 { fallTilt = 0; phase = .push; t = 0 }
+            out = 1 - k; hop = sin(k * .pi) * 26
+            armF = 2.4; armB = 2.0
+            if k >= 1 { out = 0; phase = .push; t = 0 }
         }
 
         // eğim etkisi: yokuş aşağı hızlanır
@@ -833,19 +911,21 @@ final class Scene {
         let r = santa.root
         r.position = CGPoint(x: x, y: gy - 1 + bob)
         var tr = CATransform3DMakeScale(santaScale, santaScale, 1)
-        tr = CATransform3DConcat(tr, CATransform3DMakeRotation(tilt - fallTilt, 0, 0, 1))
+        tr = CATransform3DConcat(tr, CATransform3DMakeRotation(tilt * 0.25, 0, 0, 1))
         tr = CATransform3DConcat(tr, CATransform3DMakeScale(flip, 1, 1))
         tr = CATransform3DConcat(tr, CATransform3DMakeRotation(slopeAngle, 0, 0, 1))
         r.transform = tr
         santa.armFront.transform = CATransform3DMakeRotation(armF, 0, 0, 1)
         santa.armBack.transform = CATransform3DMakeRotation(armB, 0, 0, 1)
-        santa.legFront.transform = CATransform3DMakeRotation(legF, 0, 0, 1)
-        santa.legBack.transform = CATransform3DMakeRotation(legB, 0, 0, 1)
+        santa.legFront.transform = CATransform3DMakeRotation(1.4 + kick, 0, 0, 1)
+        santa.legBack.transform = CATransform3DMakeRotation(1.4 - kick, 0, 0, 1)
+        santa.body.position = CGPoint(x: throwX * out, y: 22 - 13 * out + hop)
+        santa.body.transform = CATransform3DMakeRotation(tilt, 0, 0, 1)
         santa.head.transform = CATransform3DMakeRotation(sin(clock * 2.2) * 0.06 - tilt * 0.4, 0, 0, 1)
         shadow.position = CGPoint(x: x, y: gy - 1)
-        shadow.transform = CATransform3DMakeScale(santaScale * (1 + fallTilt * 0.5), santaScale, 1)
+        shadow.transform = CATransform3DMakeScale(santaScale, santaScale, 1)
 
-        spray.emitterPosition = CGPoint(x: x + (fallTilt > 0.5 ? -dir * 12 * santaScale : 0), y: gy + 2)
+        spray.emitterPosition = CGPoint(x: x + dir * (throwX * out - 30 * (1 - out)) * santaScale, y: gy + 2)
         spray.emitterCells?.first?.emissionLongitude = v >= 0 ? .pi * 0.8 : .pi * 0.2
         let target = sprayRate / 140
         spray.birthRate = spray.birthRate > target ? max(target, spray.birthRate * 0.9) : target
@@ -854,7 +934,31 @@ final class Scene {
             if phase == .push || phase == .glide { phase = .wobble; t = 0 }
             v *= 0.6
         }
+        rollChaser(dt)
         CATransaction.commit()
+    }
+
+    /// Kar topu yol aldıkça büyür ve hızlanır; yetişince dağılır, Noel Baba'yı yuvarlandığı yöne fırlatır.
+    func rollChaser(_ dt: CGFloat) {
+        guard chR > 0 else { return }
+        chV = min(chV + 50 * dt, 460)
+        chX += chDir * chV * dt
+        chR = min(chR + chV * dt * 0.025, 17)
+        chAngle -= chDir * chV * dt / chR
+        if chDir * (x - chX) < 42 * santaScale + chR { // kızağın arkasına değince
+            village.burst(CGPoint(x: chX, y: groundY(chX) + chR), 6)
+            chR = 0
+            flip = dir
+            // ekranın dışına düşecekse öbür yana
+            let land = x + chDir * 72 * santaScale
+            throwX = (chDir == dir) == (land > 30 && land < width - 30) ? 72 : -58
+            v = chDir * max(abs(v), 200)
+            phase = .fall; t = 0
+        }
+        chaser.isHidden = chR == 0
+        guard chR > 0 else { return }
+        chaser.position = CGPoint(x: chX, y: groundY(chX) + chR)
+        chaser.transform = CATransform3DConcat(CATransform3DMakeRotation(chAngle, 0, 0, 1), CATransform3DMakeScale(chR / 9, chR / 9, 1))
     }
 }
 
@@ -885,13 +989,34 @@ enum AutoStart {
 let turkce = Locale.preferredLanguages.first?.hasPrefix("tr") ?? false
 func yazi(_ t: String, _ e: String) -> String { turkce ? t : e }
 
+// MARK: - Güncelleme
+/// GitHub'daki son sürümü sorar; bu sürümden yeniyse numarasını verir. İnternet yoksa sessizce geçer.
+func checkUpdate(_ found: @escaping (String) -> Void) {
+    guard let mine = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String else { return }
+    let url = URL(string: "https://api.github.com/repos/caglarsapmaz/noel-dock/releases/latest")!
+    URLSession.shared.dataTask(with: url) { data, _, _ in
+        guard let data, let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let tag = json["tag_name"] as? String else { return }
+        let latest = tag.hasPrefix("v") ? String(tag.dropFirst()) : tag
+        if latest.compare(mine, options: .numeric) == .orderedDescending { DispatchQueue.main.async { found(latest) } }
+    }.resume()
+}
+
 // MARK: - Uygulama
 final class AppDelegate: NSObject, NSApplicationDelegate {
     var scene: Scene!
     var item: NSStatusItem!
+    var updateItem: NSMenuItem?
+
+    let testMode = CommandLine.arguments.contains("--kare")
 
     func applicationDidFinishLaunching(_ n: Notification) {
+        // ekranda tek Noel Baba: açık kalan eski kopyayı (güncellemede eski sürümü) kapat
+        if let id = Bundle.main.bundleIdentifier {
+            for a in NSRunningApplication.runningApplications(withBundleIdentifier: id) where a != .current { a.terminate() }
+        }
         scene = Scene()
+        if testMode { scene.window.alphaValue = 0 }
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         item.button?.title = "🎅"
         let menu = NSMenu()
@@ -905,6 +1030,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(NSMenuItem(title: yazi("Çıkış", "Quit"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
         for m in menu.items where m.action != #selector(NSApplication.terminate(_:)) { m.target = self }
         item.menu = menu
+        if !testMode {
+            let check = { [weak self] in checkUpdate { self?.showUpdate($0) } }
+            check()
+            RunLoop.main.add(Timer(timeInterval: 24 * 3600, repeats: true) { _ in check() }, forMode: .common)
+        }
         // Test modu: --kare <klasör> → karelerin görüntüsünü kaydet ve çık
         if let i = CommandLine.arguments.firstIndex(of: "--kare"), i + 1 < CommandLine.arguments.count {
             let dir = CommandLine.arguments[i + 1]
@@ -928,6 +1058,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    func showUpdate(_ version: String) {
+        let title = yazi("Yeni sürüm var: \(version) (indir)", "New version available: \(version) (download)")
+        if updateItem == nil {
+            updateItem = NSMenuItem(title: title, action: #selector(openDownload), keyEquivalent: "")
+            updateItem!.target = self
+            item.menu!.insertItem(updateItem!, at: 0)
+            item.menu!.insertItem(.separator(), at: 1)
+            item.button?.title = "🎅 ↑"
+        }
+        updateItem!.title = title
+    }
+    @objc func openDownload() { NSWorkspace.shared.open(URL(string: "https://github.com/caglarsapmaz/noel-dock/releases/latest")!) }
     @objc func toggle(_ m: NSMenuItem) {
         scene.userHidden.toggle()
         m.title = scene.userHidden ? yazi("Noel Baba'yı göster", "Show Santa") : yazi("Noel Baba'yı gizle", "Hide Santa")
@@ -941,6 +1083,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         scene.snowOn.toggle()
         m.state = scene.snowOn ? .on : .off
     }
+}
+
+// Windows sürümü bu çizimleri kullanır: --parcalar <klasör> → her parçayı PNG, ölçülerini liste.txt olarak yaz
+if let i = CommandLine.arguments.firstIndex(of: "--parcalar"), i + 1 < CommandLine.arguments.count {
+    let dir = URL(fileURLWithPath: CommandLine.arguments[i + 1]), sc: CGFloat = 3
+    let s = Santa(scale: sc), (kg, kb) = makeSnowman(scale: sc)
+    var hepsi: [(String, CALayer)] = [
+        ("bacakA", s.legBack), ("kolA", s.armBack), ("govde", s.torso), ("bacakO", s.legFront), ("bas", s.head), ("kolO", s.armFront),
+        ("kizak", s.sled), ("kardanGovde", kg), ("kardanBas", kb), ("top", makeBall(scale: sc)), ("siper", makeFort(scale: sc)),
+    ]
+    for (n, st) in kidStyles.enumerated() {
+        let k = Kid(st, scale: sc)
+        hepsi += [("bacakA", k.legB!), ("kolA", k.armB!), ("govde", k.body!), ("bacakO", k.legF!), ("bas", k.head!), ("kolO", k.armF!)]
+            .map { ("c\(n)_\($0.0)", $0.1) }
+    }
+    var liste = "# ad solX altY en boy eksenX eksenY  (y yukari, NoelBaba --parcalar uretir)\n"
+    for (ad, l) in hepsi {
+        let w = l.bounds.width, h = l.bounds.height, a = l.position
+        liste += "\(ad) \(a.x - l.anchorPoint.x * w) \(a.y - l.anchorPoint.y * h) \(w) \(h) \(a.x) \(a.y)\n"
+        let png = NSBitmapImageRep(cgImage: l.contents as! CGImage).representation(using: .png, properties: [:])!
+        try png.write(to: dir.appendingPathComponent("\(ad).png"))
+    }
+    try liste.write(to: dir.appendingPathComponent("liste.txt"), atomically: true, encoding: .utf8)
+    exit(0)
 }
 
 let app = NSApplication.shared
