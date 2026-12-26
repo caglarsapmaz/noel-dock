@@ -371,6 +371,7 @@ static class Program
         menu.Items.Add(Yazi("Çıkış", "Quit")).Click += (s, e) => app.Shutdown();
 
         using var simge = new WF.NotifyIcon { Icon = System.Drawing.Icon.ExtractAssociatedIcon(Exe), Text = "Noel Baba", ContextMenuStrip = menu, Visible = true };
+        simge.BalloonTipClicked += (s, e) => System.Diagnostics.Process.Start(Guncelleme.Sayfa); // tek balon güncelleme duyurusu
         void SurumBak() => Guncelleme.Bak(yeni => p.Dispatcher.BeginInvoke(new Action(() =>
         {
             var yazi = Yazi($"Yeni sürüm var: {yeni} (indir)", $"New version available: {yeni} (download)");
