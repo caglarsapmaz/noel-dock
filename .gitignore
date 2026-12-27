@@ -4,14 +4,5 @@ build/
 noel-baba/NoelBaba.app/
 noel-baba/uygulama_ikonu
 noel-baba/ikon_1024.png
-ikonlar/ikon_uygula
-ikonlar/noel_ikon
-ikonlar/png/
-ikonlar/liste.txt
-ikonlar/uygula.sh
-ikonlar/geri_al.sh
-ikonlar/yonetici.sh
-ikonlar/onizle.py
-ikonlar/onizleme_*.png
 windows/bin/
 windows/obj/
