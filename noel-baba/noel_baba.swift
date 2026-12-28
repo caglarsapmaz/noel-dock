@@ -1011,11 +1011,98 @@ func checkUpdate(_ found: @escaping (String) -> Void) {
     }.resume()
 }
 
+/// Güncelleme penceresinin üst resmi: gece, kar ve uygulamanın kendi karakterleri. Windows aynı resmi PNG olarak kullanır.
+func bannerArt(scale: CGFloat) -> CALayer {
+    let w: CGFloat = 520, h: CGFloat = 220
+    func hill(_ base: CGFloat, _ amp: CGFloat, _ wave: CGFloat, _ shift: CGFloat) -> CGPath {
+        let p = CGMutablePath()
+        p.move(to: .zero)
+        for x in stride(from: CGFloat(0), through: w, by: 4) { p.addLine(to: CGPoint(x: x, y: base + amp * sin(x / wave + shift))) }
+        p.addLine(to: CGPoint(x: w, y: 0)); p.closeSubpath()
+        return p
+    }
+    let ground = { (x: CGFloat) in 40 + 6 * sin(x / 90 + 0.6) }
+    return part(CGRect(x: 0, y: 0, width: w, height: h), anchor: .zero, scale: scale) { ctx in
+        fillGrad(ctx, CGPath(rect: CGRect(x: 0, y: 0, width: w, height: h), transform: nil), [0x14233F, 0x2C4A78, 0x7FA3CF], CGPoint(x: 0, y: h), CGPoint(x: 0, y: 30))
+        for (r, a) in [(44, 0.06), (34, 0.10), (24, 1)] as [(CGFloat, CGFloat)] { fill(ctx, circ(432, 172, r), 0xFFF6DC, a) }
+        fill(ctx, hill(74, 14, 70, 2), 0xA9C3E4, 0.55)
+        fill(ctx, hill(58, 10, 52, 0.4), 0xCBDCF2, 0.8)
+        for i in 0..<70 { // kar taneleri
+            let x = CGFloat((i * 197) % 520), y = 60 + CGFloat((i * 89) % 156)
+            fill(ctx, circ(x, y, 0.8 + CGFloat(i % 4) * 0.45), 0xFFFFFF, 0.35 + CGFloat(i % 5) * 0.13)
+        }
+        fillGrad(ctx, hill(40, 6, 90, 0.6), [0xFFFFFF, 0xEAF2FF, 0xD3E1F6], CGPoint(x: 0, y: 46), .zero)
+        func put(_ l: CALayer, _ x: CGFloat, _ size: CGFloat) {
+            ctx.saveGState()
+            ctx.translateBy(x: x, y: ground(x)); ctx.scaleBy(x: size, y: size)
+            let box = CALayer(); box.addSublayer(l); box.render(in: ctx)
+            ctx.restoreGState()
+        }
+        let (snowman, snowHead) = makeSnowman(scale: scale * 2)
+        snowman.position = .zero; snowman.addSublayer(snowHead); snowHead.position = CGPoint(x: 26, y: 40)
+        put(snowman, 104, 1.5)
+        for (n, x, facing) in [(0, 172, 1), (3, 418, -1)] as [(Int, CGFloat, CGFloat)] {
+            let k = Kid(kidStyles[n], scale: scale * 2)
+            k.pose(x: 0, y: 0, facing: facing, armF: 2.6, armB: 2.3)
+            put(k.root, x, 1.3)
+        }
+        let s = Santa(scale: scale * 2)
+        s.root.position = .zero
+        s.armFront.transform = CATransform3DMakeRotation(2.4, 0, 0, 1)
+        s.armBack.transform = CATransform3DMakeRotation(1.1, 0, 0, 1)
+        s.legFront.transform = CATransform3DMakeRotation(1.4, 0, 0, 1)
+        s.legBack.transform = CATransform3DMakeRotation(1.4, 0, 0, 1)
+        put(s.root, 288, 1.55)
+    }
+}
+
+/// Ekranın ortasında çıkan güncelleme penceresi.
+final class UpdateWindow: NSWindow {
+    override var canBecomeKey: Bool { true } // kenarlıksız pencere klavyeyi kendiliğinden almaz
+
+    init(version: String, target: AnyObject, download: Selector, later: Selector) {
+        let w: CGFloat = 520, h: CGFloat = 400
+        super.init(contentRect: NSRect(x: 0, y: 0, width: w, height: h), styleMask: .borderless, backing: .buffered, defer: false)
+        isReleasedWhenClosed = false
+        isOpaque = false; backgroundColor = .clear; hasShadow = true
+        level = .floating; isMovableByWindowBackground = true
+        title = "Noel Dock"
+        let v = NSView()
+        v.wantsLayer = true
+        v.layer!.backgroundColor = C(0xFFFFFF); v.layer!.cornerRadius = 22; v.layer!.masksToBounds = true
+        contentView = v
+        let art = bannerArt(scale: 2)
+        art.position = CGPoint(x: 0, y: h - 220)
+        v.layer!.addSublayer(art)
+        func text(_ s: String, _ size: CGFloat, _ weight: NSFont.Weight, _ color: UInt32, _ y: CGFloat, _ height: CGFloat) {
+            let l = NSTextField(wrappingLabelWithString: s)
+            l.font = .systemFont(ofSize: size, weight: weight); l.textColor = NSColor(cgColor: C(color))
+            l.alignment = .center; l.isSelectable = false
+            l.frame = NSRect(x: 32, y: y, width: w - 64, height: height)
+            v.addSubview(l)
+        }
+        text(yazi("Yeni sürüm geldi: \(version)", "New version: \(version)"), 25, .bold, 0x1B2A44, 134, 34)
+        text(yazi("İndir, eskisinin yerine koy ve aç.", "Download it, replace the old one and open it."), 15, .regular, 0x5A6B85, 104, 22)
+        func button(_ s: String, _ x: CGFloat, _ bg: UInt32, _ fg: UInt32, _ key: String, _ action: Selector) {
+            let b = NSButton(title: s, target: target, action: action)
+            b.isBordered = false; b.wantsLayer = true
+            b.layer!.backgroundColor = C(bg); b.layer!.cornerRadius = 14
+            b.attributedTitle = NSAttributedString(string: s, attributes: [.font: NSFont.systemFont(ofSize: 16, weight: .semibold), .foregroundColor: NSColor(cgColor: C(fg))!])
+            b.keyEquivalent = key
+            b.frame = NSRect(x: x, y: 32, width: 180, height: 48)
+            v.addSubview(b)
+        }
+        button(yazi("Sonra", "Later"), 72, 0xE8EFF9, 0x1B2A44, "\u{1b}", later)
+        button(yazi("İndir", "Download"), 268, 0xD7182A, 0xFFFFFF, "\r", download)
+    }
+}
+
 // MARK: - Uygulama
 final class AppDelegate: NSObject, NSApplicationDelegate {
     var scene: Scene!
     var item: NSStatusItem!
     var updateItem: NSMenuItem?
+    var updateWindow: UpdateWindow?, announced = ""
 
     let testMode = CommandLine.arguments.contains("--kare")
 
@@ -1077,8 +1164,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             item.button?.title = "🎅 ↑"
         }
         updateItem!.title = title
+        // her sürüm açılış başına bir kez duyurulur; tam ekranda ya da kilitliyken sonraki kontrole kalır
+        if version == announced || scene.fsHidden || scene.asleep { return }
+        announced = version
+        updateWindow?.close()
+        updateWindow = UpdateWindow(version: version, target: self, download: #selector(openDownload), later: #selector(closeUpdate))
+        updateWindow!.center()
+        NSApp.activate(ignoringOtherApps: true)
+        updateWindow!.makeKeyAndOrderFront(nil)
     }
-    @objc func openDownload() { NSWorkspace.shared.open(URL(string: "https://github.com/caglarsapmaz/noel-dock/releases/latest")!) }
+    @objc func closeUpdate() { updateWindow?.close(); updateWindow = nil }
+    @objc func openDownload() { closeUpdate(); NSWorkspace.shared.open(URL(string: "https://github.com/caglarsapmaz/noel-dock/releases/latest")!) }
     @objc func toggle(_ m: NSMenuItem) {
         scene.userHidden.toggle()
         m.title = scene.userHidden ? yazi("Noel Baba'yı göster", "Show Santa") : yazi("Noel Baba'yı gizle", "Hide Santa")
@@ -1114,6 +1210,8 @@ if let i = CommandLine.arguments.firstIndex(of: "--parcalar"), i + 1 < CommandLi
         let png = NSBitmapImageRep(cgImage: l.contents as! CGImage).representation(using: .png, properties: [:])!
         try png.write(to: dir.appendingPathComponent("\(ad).png"))
     }
+    let banner = NSBitmapImageRep(cgImage: bannerArt(scale: 2).contents as! CGImage).representation(using: .png, properties: [:])!
+    try banner.write(to: dir.appendingPathComponent("bildirim.png"))
     try liste.write(to: dir.appendingPathComponent("liste.txt"), atomically: true, encoding: .utf8)
     exit(0)
 }

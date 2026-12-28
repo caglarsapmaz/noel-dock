@@ -32,7 +32,7 @@
 - Tıklamaları engellemez
 - Tam ekranda, ekran kilitliyken ve uykudayken gizlenip tamamen durur
 - Prizde 60, pilde 30 kare/sn hedefler ve ekranın yenilenme hızına uyar. M4 bir MacBook'ta uygulama tek çekirdeğin yaklaşık %3'ünü, ekranı çizen sistem süreci de ek olarak yaklaşık %17'sini kullanır; gizliyken bu yük kalkar.
-- Günde bir kez GitHub'a yeni sürüm olup olmadığını sorar, varsa menüde gösterir. Başka hiçbir yere bağlanmaz.
+- Saatte bir GitHub'a yeni sürüm olup olmadığını sorar, varsa ekranda bir pencereyle haber verir. Başka hiçbir yere bağlanmaz.
 - Menü çubuğundaki 🎅 (Windows'ta saatin yanındaki simge): gizle, kar yağışı, açılışta başlat, çıkış
 - Sistem dili Türkçe ise menü Türkçe, değilse İngilizce
 
@@ -92,7 +92,7 @@ Dock ikonu süslemesi 1.2'den sonra kaldırıldı. Daha önce uyguladıysan orij
 - Click-through: never blocks your mouse
 - Hides and fully pauses in full screen, when the screen is locked or asleep
 - Targets 60 fps plugged in and 30 on battery, in step with your display. On an M4 MacBook the app uses about 3% of one CPU core, plus about 17% in the system process that draws the screen; hiding Santa removes that load.
-- Asks GitHub once a day whether there is a new version and shows it in the menu. It connects to nothing else.
+- Asks GitHub every hour whether there is a new version and tells you with a window on screen. It connects to nothing else.
 - 🎅 menu bar item (on Windows, the icon next to the clock): hide, snowfall, launch at login, quit
 - The menu is in Turkish on Turkish systems, English otherwise
 

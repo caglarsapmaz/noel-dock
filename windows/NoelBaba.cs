@@ -10,6 +10,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -241,6 +242,7 @@ sealed class Pencere : Window
     readonly DispatcherTimer bekci = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
     public bool Gizli, Kilitli;
     bool tamEkran, calisiyor;
+    public bool Mesgul => Kilitli || tamEkran;
     IntPtr kaplayan;
     // pilde 30 kare: Rendering olayı kare atlayınca düzensizleşir, bu yüzden ayrı zamanlayıcı
     readonly DispatcherTimer pilSaati = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(30) }; // 15,6 ms adımlarla ~31 ms olur; 33 yazınca 47 oluyor
@@ -317,6 +319,68 @@ sealed class Pencere : Window
     }
 }
 
+/// Ekranın ortasında çıkan güncelleme penceresi; Mac sürümündeki UpdateWindow ile aynı ölçü ve renkler.
+sealed class GuncellemePenceresi : Window
+{
+    static Brush Renk(uint r) => new SolidColorBrush(Color.FromRgb((byte)(r >> 16), (byte)(r >> 8), (byte)r));
+
+    public GuncellemePenceresi(string baslik, string aciklama, string indir, string sonra)
+    {
+        Title = "Noel Dock";
+        WindowStyle = WindowStyle.None; ResizeMode = ResizeMode.NoResize;
+        AllowsTransparency = true; Background = Brushes.Transparent;
+        Topmost = true; WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        SizeToContent = SizeToContent.WidthAndHeight;
+        FontFamily = new FontFamily("Segoe UI");
+        MouseLeftButtonDown += (s, e) => DragMove();
+
+        var resim = new BitmapImage();
+        using (var png = Assembly.GetExecutingAssembly().GetManifestResourceStream("bildirim.png"))
+        {
+            resim.BeginInit(); resim.StreamSource = png; resim.CacheOption = BitmapCacheOption.OnLoad; resim.EndInit();
+        }
+        var tuslar = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 24, 0, 0) };
+        tuslar.Children.Add(Tus(sonra, 0xE8EFF9, 0x1B2A44, false));
+        tuslar.Children.Add(Tus(indir, 0xD7182A, 0xFFFFFF, true));
+
+        var ic = new StackPanel();
+        ic.Children.Add(new Border { Height = 220, CornerRadius = new CornerRadius(22, 22, 0, 0), Background = new ImageBrush(resim) });
+        ic.Children.Add(Yazi(baslik, 25, FontWeights.Bold, 0x1B2A44, 10));
+        ic.Children.Add(Yazi(aciklama, 15, FontWeights.Normal, 0x5A6B85, 6));
+        ic.Children.Add(tuslar);
+        var kart = new Grid { Width = 520, Height = 400, Margin = new Thickness(30) };
+        // gölge ayrı katmanda: içeriğe uygulanırsa yazılar bulanıklaşır
+        kart.Children.Add(new Border { CornerRadius = new CornerRadius(22), Background = Brushes.White, Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 28, ShadowDepth = 6, Direction = 270, Opacity = 0.35 } });
+        kart.Children.Add(ic);
+        Content = kart;
+    }
+
+    static TextBlock Yazi(string s, double boy, FontWeight kalinlik, uint renk, double ust) => new TextBlock
+    {
+        Text = s, FontSize = boy, FontWeight = kalinlik, Foreground = Renk(renk),
+        TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(32, ust, 32, 0),
+    };
+
+    Button Tus(string s, uint zemin, uint yazi, bool indir)
+    {
+        var kutu = new FrameworkElementFactory(typeof(Border));
+        kutu.SetValue(Border.CornerRadiusProperty, new CornerRadius(14));
+        kutu.SetValue(Border.BackgroundProperty, Renk(zemin));
+        var ic = new FrameworkElementFactory(typeof(ContentPresenter));
+        ic.SetValue(HorizontalAlignmentProperty, HorizontalAlignment.Center);
+        ic.SetValue(VerticalAlignmentProperty, VerticalAlignment.Center);
+        kutu.AppendChild(ic);
+        var b = new Button
+        {
+            Content = s, Width = 180, Height = 48, Margin = new Thickness(8, 0, 8, 0), FontSize = 16, FontWeight = FontWeights.SemiBold,
+            Foreground = Renk(yazi), Cursor = System.Windows.Input.Cursors.Hand, IsDefault = indir, IsCancel = !indir,
+            Template = new ControlTemplate(typeof(Button)) { VisualTree = kutu },
+        };
+        b.Click += (o, e) => { Close(); if (indir) System.Diagnostics.Process.Start(Guncelleme.Sayfa); };
+        return b;
+    }
+}
+
 static class Program
 {
     static readonly bool turkce = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "tr";
@@ -375,17 +439,18 @@ static class Program
         menu.Items.Add(Yazi("Çıkış", "Quit")).Click += (s, e) => app.Shutdown();
 
         using var simge = new WF.NotifyIcon { Icon = System.Drawing.Icon.ExtractAssociatedIcon(Exe), Text = "Noel Dock", ContextMenuStrip = menu, Visible = true };
-        simge.BalloonTipClicked += (s, e) => System.Diagnostics.Process.Start(Guncelleme.Sayfa); // tek balon güncelleme duyurusu
+        string duyurulan = null;
         void SurumBak() => Guncelleme.Bak(yeni => p.Dispatcher.BeginInvoke(new Action(() =>
         {
             var yazi = Yazi($"Yeni sürüm var: {yeni} (indir)", $"New version available: {yeni} (download)");
-            if (menu.Items[0].Tag as string == "guncelleme")
-            {
-                if (menu.Items[0].Text == yazi) return; // bu sürüm zaten duyuruldu
-                menu.Items[0].Text = yazi;
-            }
+            if (menu.Items[0].Tag as string == "guncelleme") menu.Items[0].Text = yazi;
             else menu.Items.Insert(0, new WF.ToolStripMenuItem(yazi, null, (s, e) => System.Diagnostics.Process.Start(Guncelleme.Sayfa)) { Tag = "guncelleme" });
-            simge.ShowBalloonTip(5000, "Noel Dock", yazi, WF.ToolTipIcon.Info);
+            // her sürüm açılış başına bir kez duyurulur; tam ekranda ya da kilitliyken sonraki kontrole kalır
+            if (yeni == duyurulan || p.Mesgul) return;
+            duyurulan = yeni;
+            var pencere = new GuncellemePenceresi(Yazi($"Yeni sürüm geldi: {yeni}", $"New version: {yeni}"),
+                Yazi("İndir, eskisinin yerine koy ve aç.", "Download it, replace the old one and open it."), Yazi("İndir", "Download"), Yazi("Sonra", "Later"));
+            pencere.Show(); pencere.Activate();
         })));
         SurumBak();
         var saatlik = new DispatcherTimer { Interval = TimeSpan.FromHours(1) };
