@@ -25,8 +25,8 @@
 
 ### Özellikler
 
-- Kızağını sallanarak hızlandırır, süzülür, sendeler, bazen kızaktan düşüp geri biner; kenarda kar sıçratarak döner
-- Birkaç dakikada bir peşine bir kar topu takılır: yuvarlandıkça yavaş yavaş büyür ve yetişince onu kızaktan uçurur
+- Kızağını sallanarak hızlandırır, süzülür, sendeler; kenarda kar sıçratarak döner
+- Birkaç dakikada bir peşine bir kar topu takılır: yuvarlandıkça yavaş yavaş büyür ve yetişince onu kızaktan uçurur, o da kalkıp geri biner
 - Kardan adam yapan iki çocuk ve siper arkasından kar topu savaşı yapan iki çocuk. Noel Baba aralarından geçerken ona da atarlar.
 - Kar yağışı (menüden kapatılabilir)
 - Tıklamaları engellemez
@@ -85,8 +85,8 @@ Dock ikonu süslemesi 1.2'den sonra kaldırıldı. Daha önce uyguladıysan orij
 
 ### Features
 
-- Rocks his sleigh up to speed, glides, wobbles, sometimes tumbles out and hops back in, then brakes in a spray of snow and turns around
-- Every few minutes a snowball chases him: it slowly grows as it rolls, then knocks him off the sleigh
+- Rocks his sleigh up to speed, glides, wobbles, then brakes in a spray of snow and turns around
+- Every few minutes a snowball chases him: it slowly grows as it rolls, then knocks him off the sleigh, and he hops back in
 - Two kids building a snowman and two having a snowball fight. They throw at Santa too when he passes.
 - Falling snow (can be turned off)
 - Click-through: never blocks your mouse

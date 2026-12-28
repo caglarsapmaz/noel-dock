@@ -47,7 +47,7 @@ sealed class Sahne
     public readonly List<Tane> Kar = new List<Tane>(), Serpinti = new List<Tane>();
     double karBorc, puskurBorc, pufBorc;
 
-    public Sahne() { cigSira = R(60, 150); }
+    public Sahne() { cigSira = R(15, 30); }
 
     public void Yerles(double en)
     {
@@ -110,9 +110,9 @@ sealed class Sahne
                 KolO = 1.8 + Sin(t * 22) * 1.1; KolA = 1.6 + Cos(t * 19) * 1.1;
                 hedefPuskur = 30;
                 if (kenar) Gec(Evre.Fren);
-                else if (t > 1.6) { Gec(CigR == 0 && rnd.NextDouble() < 0.35 ? Evre.Dus : Evre.It); Savrulma = -58; }
+                else if (t > 1.6) Gec(Evre.It);
                 break;
-            case Evre.Dus: // kızaktan karın üstüne düşer; kar topu çarptıysa öne fırlar
+            case Evre.Dus: // yalnız kar topu çarpınca: kızaktan karın üstüne düşer
                 ivme = -V * 2.5;
                 k = Min(t / 0.45, 1);
                 Disari = k; Zipla = Sin(k * PI) * (Savrulma > 0 ? 34 : 16);
@@ -325,8 +325,10 @@ sealed class Sahne
             s.Yerles(en);
             for (int i = 0; i < 60 * 60 * 20; i++)
             {
+                var once = s.Evre;
                 s.Adim(1 / 60.0);
                 gorulen.Add(s.Evre);
+                if (s.Evre == Evre.Dus && once != Evre.Dus && !(onceki > 0 && s.CigR == 0)) return "Noel Baba kar topu olmadan düştü";
                 if (onceki > 0 && s.CigR == 0)
                 {
                     carpma++;

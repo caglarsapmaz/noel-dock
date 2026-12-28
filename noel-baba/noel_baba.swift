@@ -558,7 +558,7 @@ final class Scene {
     // Noel Baba'nın peşinden yuvarlanıp büyüyen kar topu (yarıçap 0: yok)
     var chaser = CALayer()
     var chR: CGFloat = 0, chX: CGFloat = 0, chV: CGFloat = 0, chDir: CGFloat = 1, chAngle: CGFloat = 0
-    var chNext = CGFloat.random(in: 60...150)   // sonraki kar topunun saati (sn)
+    var chNext = CGFloat.random(in: 15...30)   // sonraki kar topunun saati (sn)
     var width: CGFloat = 1000
     let height: CGFloat = 120
     var last = CACurrentMediaTime()
@@ -880,8 +880,8 @@ final class Scene {
             armF = 1.8 + sin(t * 22) * 1.1; armB = 1.6 + cos(t * 19) * 1.1
             sprayRate = 30
             if nearEdge { phase = .brake; t = 0 }
-            else if t > 1.6 { phase = chR == 0 && CGFloat.random(in: 0...1) < 0.35 ? .fall : .push; throwX = -58; t = 0 }
-        case .fall: // kızaktan karın üstüne düşer; kar topu çarptıysa öne fırlar
+            else if t > 1.6 { phase = .push; t = 0 }
+        case .fall: // yalnız kar topu çarpınca: kızaktan karın üstüne düşer
             accel = -v * 2.5
             let k = min(t / 0.45, 1)
             out = k; hop = sin(k * .pi) * (throwX > 0 ? 34 : 16)
