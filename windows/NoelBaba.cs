@@ -251,7 +251,7 @@ sealed class Pencere : Window
 
     public Pencere()
     {
-        Title = "Noel Baba";
+        Title = "Noel Dock";
         WindowStyle = WindowStyle.None; ResizeMode = ResizeMode.NoResize;
         AllowsTransparency = true; Background = Brushes.Transparent;
         Topmost = true; ShowInTaskbar = false; ShowActivated = false; Focusable = false; IsHitTestVisible = false;
@@ -349,6 +349,10 @@ static class Program
         using var tek = new Mutex(true, "NoelBaba.tek", out bool ilk);
         if (!ilk) return 0; // zaten açık
 
+        // dosyanın adı ya da yeri değiştiyse açılış kaydı bu dosyaya taşınır (1.4'e kadar adı NoelBaba.exe idi)
+        using (var acilisKaydi = Registry.CurrentUser.OpenSubKey(Acilis))
+            if (acilisKaydi?.GetValue("NoelBaba") != null) AcilistaBaslar = true;
+
         // saydam pencerede ekran kartı yolu her kareyi geri kopyalar; yazılımla çizmek ölçümde 6 kat hafif
         RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
@@ -370,19 +374,23 @@ static class Program
         menu.Items.AddRange(new WF.ToolStripItem[] { kar, acilis, new WF.ToolStripSeparator() });
         menu.Items.Add(Yazi("Çıkış", "Quit")).Click += (s, e) => app.Shutdown();
 
-        using var simge = new WF.NotifyIcon { Icon = System.Drawing.Icon.ExtractAssociatedIcon(Exe), Text = "Noel Baba", ContextMenuStrip = menu, Visible = true };
+        using var simge = new WF.NotifyIcon { Icon = System.Drawing.Icon.ExtractAssociatedIcon(Exe), Text = "Noel Dock", ContextMenuStrip = menu, Visible = true };
         simge.BalloonTipClicked += (s, e) => System.Diagnostics.Process.Start(Guncelleme.Sayfa); // tek balon güncelleme duyurusu
         void SurumBak() => Guncelleme.Bak(yeni => p.Dispatcher.BeginInvoke(new Action(() =>
         {
             var yazi = Yazi($"Yeni sürüm var: {yeni} (indir)", $"New version available: {yeni} (download)");
-            if (menu.Items[0].Tag as string == "guncelleme") { menu.Items[0].Text = yazi; return; }
-            menu.Items.Insert(0, new WF.ToolStripMenuItem(yazi, null, (s, e) => System.Diagnostics.Process.Start(Guncelleme.Sayfa)) { Tag = "guncelleme" });
-            simge.ShowBalloonTip(5000, "Noel Baba", yazi, WF.ToolTipIcon.Info);
+            if (menu.Items[0].Tag as string == "guncelleme")
+            {
+                if (menu.Items[0].Text == yazi) return; // bu sürüm zaten duyuruldu
+                menu.Items[0].Text = yazi;
+            }
+            else menu.Items.Insert(0, new WF.ToolStripMenuItem(yazi, null, (s, e) => System.Diagnostics.Process.Start(Guncelleme.Sayfa)) { Tag = "guncelleme" });
+            simge.ShowBalloonTip(5000, "Noel Dock", yazi, WF.ToolTipIcon.Info);
         })));
         SurumBak();
-        var gunluk = new DispatcherTimer { Interval = TimeSpan.FromDays(1) };
-        gunluk.Tick += (s, e) => SurumBak();
-        gunluk.Start();
+        var saatlik = new DispatcherTimer { Interval = TimeSpan.FromHours(1) };
+        saatlik.Tick += (s, e) => SurumBak();
+        saatlik.Start();
 
         SystemEvents.SessionSwitch += (s, e) =>
         {

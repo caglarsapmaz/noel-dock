@@ -46,7 +46,7 @@
 
 ### Kurulum: Windows 10/11
 
-1. [Releases](../../releases/latest) sayfasından `NoelBaba.exe` dosyasını indir ve kalıcı bir klasöre koy. Kurulum yok, dosyayı açman yeterli.
+1. [Releases](../../releases/latest) sayfasından `NoelDock.exe` dosyasını indir ve kalıcı bir klasöre koy. Kurulum yok, dosyayı açman yeterli.
 2. Dosya imzalı değil. SmartScreen uyarırsa **Ek bilgi → Yine de çalıştır**'ı seç.
 3. Saatin yanındaki simgeye sağ tıkla: gizle, kar yağışı, açılışta başlat, çıkış. Simge görünmüyorsa `^` okunun altındadır.
 
@@ -66,14 +66,14 @@ Windows sürümü ([.NET SDK](https://dotnet.microsoft.com/download) ile, Window
 dotnet build windows -c Release
 ```
 
-Sonuç: `windows/bin/Release/net48/NoelBaba.exe`
+Sonuç: `windows/bin/Release/net48/NoelDock.exe`
 
 ### Tamamen kaldırma
 
 1. 🎅 → *Açılışta başlat* işaretini kaldır → *Çıkış*
 2. `NoelBaba.app`'i çöpe at
 
-Windows'ta: simgeden *Açılışta başlat* işaretini kaldır → *Çıkış* → `NoelBaba.exe`'yi sil.
+Windows'ta: simgeden *Açılışta başlat* işaretini kaldır → *Çıkış* → `NoelDock.exe`'yi sil.
 
 Dock ikonu süslemesi 1.2'den sonra kaldırıldı. Daha önce uyguladıysan orijinal ikonlara dönmek için: `git checkout v1.2 && ./ikonlar.sh geri`
 
@@ -104,7 +104,7 @@ Dock ikonu süslemesi 1.2'den sonra kaldırıldı. Daha önce uyguladıysan orij
 
 ### Install: Windows 10/11
 
-1. Download `NoelBaba.exe` from [Releases](../../releases/latest) and keep it in a permanent folder. There is no installer; just open it.
+1. Download `NoelDock.exe` from [Releases](../../releases/latest) and keep it in a permanent folder. There is no installer; just open it.
 2. The file is not signed. If SmartScreen warns you, choose **More info → Run anyway**.
 3. Right-click the icon next to the clock: hide, snowfall, launch at login, quit. If you can't see it, look under the `^` arrow.
 
@@ -124,13 +124,13 @@ Windows version (needs the [.NET SDK](https://dotnet.microsoft.com/download); bu
 dotnet build windows -c Release
 ```
 
-Output: `windows/bin/Release/net48/NoelBaba.exe`
+Output: `windows/bin/Release/net48/NoelDock.exe`
 
 ### Uninstall
 
 🎅 → untick *Launch at login* → *Quit*, then move `NoelBaba.app` to the Trash.
 
-On Windows: untick *Launch at login* → *Quit*, then delete `NoelBaba.exe`.
+On Windows: untick *Launch at login* → *Quit*, then delete `NoelDock.exe`.
 
 Dock icon decorations were removed after 1.2. If you applied them earlier, restore your original icons with: `git checkout v1.2 && ./ikonlar.sh geri`
 

@@ -1042,7 +1042,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if !testMode {
             let check = { [weak self] in checkUpdate { self?.showUpdate($0) } }
             check()
-            RunLoop.main.add(Timer(timeInterval: 24 * 3600, repeats: true) { _ in check() }, forMode: .common)
+            RunLoop.main.add(Timer(timeInterval: 3600, repeats: true) { _ in check() }, forMode: .common)
         }
         // Test modu: --kare <klasör> → karelerin görüntüsünü kaydet ve çık
         if let i = CommandLine.arguments.firstIndex(of: "--kare"), i + 1 < CommandLine.arguments.count {

@@ -4,9 +4,10 @@
     <!-- Windows 10/11'de hazır gelir: kullanıcı ek bir şey kurmaz / preinstalled on Windows 10/11 -->
     <TargetFramework>net48</TargetFramework>
     <LangVersion>latest</LangVersion>
-    <AssemblyName>NoelBaba</AssemblyName>
-    <Version>1.4.0</Version>
-    <Product>Noel Baba</Product>
+    <AssemblyName>NoelDock</AssemblyName>
+    <AssemblyTitle>Noel Dock</AssemblyTitle>
+    <Version>1.5.0</Version>
+    <Product>Noel Dock</Product>
     <ApplicationIcon>noel.ico</ApplicationIcon>
     <Prefer32Bit>false</Prefer32Bit>
     <DebugType>none</DebugType>
