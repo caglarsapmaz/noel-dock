@@ -6,7 +6,7 @@
     <LangVersion>latest</LangVersion>
     <AssemblyName>NoelDock</AssemblyName>
     <AssemblyTitle>Noel Dock</AssemblyTitle>
-    <Version>1.6.0</Version>
+    <Version>1.7.0</Version>
     <Product>Noel Dock</Product>
     <ApplicationIcon>noel.ico</ApplicationIcon>
     <Prefer32Bit>false</Prefer32Bit>

@@ -87,7 +87,7 @@ sealed class Sahne
                 else if (CigR == 0 && Saat > cigSira && Abs(V) > 120 && (Yon > 0 ? En - X : X) > En * 0.6)
                 {
                     CigR = 2; cigYon = Yon; CigX = X - Yon * 130; cigV = Abs(V) * 0.7;
-                    cigSira = Saat + R(150, 300);
+                    cigSira = Saat + R(45, 75);
                 }
                 break;
             case Evre.Fren:
@@ -340,7 +340,7 @@ sealed class Sahne
                 if (s.Kar.Count > en / 5 || s.Serpinti.Count > 400 || s.Toplar.Count > 4) return $"birikme: {s.Kar.Count} {s.Serpinti.Count} {s.Toplar.Count}";
                 if (s.Evre != Evre.Dus && s.Evre != Evre.Otur && s.Evre != Evre.Bin && s.Disari != 0) return "Noel Baba kızağın dışında kaldı";
             }
-            if (carpma < 2 || carpma > 9) return $"20 dakikada {carpma} kar topu";
+            if (carpma < 13 || carpma > 27) return $"20 dakikada {carpma} kar topu";
             if (gorulen.Count != 8) return $"görülen evre: {string.Join(",", gorulen)}";
         }
         return null;

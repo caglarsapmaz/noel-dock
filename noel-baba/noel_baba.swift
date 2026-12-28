@@ -859,7 +859,7 @@ final class Scene {
             else if t > 0.6 && CGFloat.random(in: 0...1) < dt * 0.22 { phase = .wobble; t = 0 }
             else if chR == 0 && clock > chNext && abs(v) > 120 && (dir > 0 ? width - x : x) > width * 0.6 {
                 chR = 2; chDir = dir; chX = x - dir * 130; chV = abs(v) * 0.7
-                chNext = clock + CGFloat.random(in: 150...300)
+                chNext = clock + CGFloat.random(in: 45...75)
             }
         case .brake:
             accel = -v * 2.6
