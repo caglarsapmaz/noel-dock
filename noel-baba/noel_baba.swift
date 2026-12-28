@@ -668,9 +668,10 @@ final class Scene {
         let primaryH = NSScreen.screens[0].frame.height
         // CG koordinatı: sol-üst köken
         let target = CGRect(x: scr.frame.minX, y: primaryH - scr.frame.maxY, width: scr.frame.width, height: scr.frame.height)
+        let notch = scr.safeAreaInsets.top
         // pencere listesi birkaç ms sürebilir; animasyonu durdurmasın diye arka planda alınır
         fsQueue.async { [weak self] in
-            let covered = Scene.isCovered(target)
+            let covered = Scene.isCovered(target, notch: notch)
             DispatchQueue.main.async {
                 guard let self else { return }
                 self.fsBusy = false
@@ -682,20 +683,28 @@ final class Scene {
         }
     }
 
-    static func isCovered(_ target: CGRect) -> Bool {
+    /// Çentikli ekranda tam ekran pencere çentiğin altından başlar; büyütülmüş pencereyle ölçüsü aynıdır.
+    /// Farkı: tam ekran alanında Finder'ın masaüstü penceresi yoktur.
+    /// shortcut: Finder masaüstü kapatılmışsa (CreateDesktop=false) ikisi ayrılamaz, şikâyet gelirse başka işaret ara.
+    static func isCovered(_ target: CGRect, notch: CGFloat) -> Bool {
         let me = ProcessInfo.processInfo.processIdentifier
-        if let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] {
+        let desktopLayer = Int(CGWindowLevelForKey(.desktopIconWindow))
+        var belowNotch = false, desktop = false
+        if let list = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[String: Any]] {
             for w in list {
-                guard (w[kCGWindowLayer as String] as? Int) == 0,
+                guard let layer = w[kCGWindowLayer as String] as? Int, layer == 0 || layer == desktopLayer,
                       (w[kCGWindowOwnerPID as String] as? Int32) != me,
                       let bd = w[kCGWindowBounds as String] as? [String: CGFloat],
                       let b = CGRect(dictionaryRepresentation: bd as CFDictionary) else { continue }
                 if (w[kCGWindowAlpha as String] as? CGFloat ?? 1) < 0.5 { continue }
-                if b.minX <= target.minX + 1 && b.minY <= target.minY + 1 &&
-                   b.maxX >= target.maxX - 1 && b.maxY >= target.maxY - 1 { return true }
+                guard b.minX <= target.minX + 1, b.maxX >= target.maxX - 1, b.maxY >= target.maxY - 1 else { continue }
+                if layer == desktopLayer { desktop = true; continue }
+                if b.minY <= target.minY + 1 { return true }
+                // menü çubuğu çentikten 1-2 nokta uzun olabilir
+                if notch > 0 && b.minY <= target.minY + notch + 4 { belowNotch = true }
             }
         }
-        return false
+        return belowNotch && !desktop
     }
 
     func applyVisibility() {
